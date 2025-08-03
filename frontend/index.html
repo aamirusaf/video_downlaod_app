@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Downloader</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f4f7f6;
+        }
+        .container {
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 500px;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            width: calc(100% - 22px);
+            padding: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        button:disabled {
+            background-color: #a0cfff;
+            cursor: not-allowed;
+        }
+        button:hover:not(:disabled) {
+            background-color: #0056b3;
+        }
+        .message {
+            margin-top: 20px;
+            font-size: 16px;
+        }
+        .error {
+            color: #d9534f;
+        }
+        .success {
+            color: #5cb85c;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 4px solid #3498db;
+            width: 40px;
+            height: 40px;
+            animation: spin 2s linear infinite;
+            margin: 20px auto;
+            display: none; /* Hidden by default */
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Video Downloader</h1>
+        <p>Paste a link from YouTube, X, or TikTok to download.</p>
+        <input type="text" id="videoUrl" placeholder="Enter video URL">
+        <button id="downloadBtn" onclick="downloadVideo()">Download</button>
+        <div class="loader" id="loader"></div>
+        <div id="message" class="message"></div>
+    </div>
+
+    <script>
+        const backendUrl = 'http://127.0.0.1:5001'; // The backend server address
+
+        async function downloadVideo() {
+            const videoUrl = document.getElementById('videoUrl').value;
+            const downloadBtn = document.getElementById('downloadBtn');
+            const loader = document.getElementById('loader');
+            const messageDiv = document.getElementById('message');
+
+            if (!videoUrl) {
+                messageDiv.className = 'message error';
+                messageDiv.textContent = 'Please enter a URL.';
+                return;
+            }
+
+            // Disable button and show loader
+            downloadBtn.disabled = true;
+            downloadBtn.textContent = 'Downloading...';
+            loader.style.display = 'block';
+            messageDiv.textContent = '';
+
+            try {
+                const response = await fetch(`${backendUrl}/download`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: videoUrl }),
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    messageDiv.className = 'message success';
+                    messageDiv.innerHTML = `Successfully prepared download for: <strong>${result.title}</strong>. <br>Your download will start automatically.`;
+
+                    // Create a temporary link to trigger the download
+                    const link = document.createElement('a');
+                    link.href = backendUrl + result.download_url;
+                    link.download = result.title; // Suggest a filename for the user
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                } else {
+                    messageDiv.className = 'message error';
+                    messageDiv.textContent = `Error: ${result.error}`;
+                }
+            } catch (error) {
+                messageDiv.className = 'message error';
+                messageDiv.textContent = 'An unexpected error occurred. Make sure the backend server is running.';
+            } finally {
+                // Re-enable button and hide loader
+                downloadBtn.disabled = false;
+                downloadBtn.textContent = 'Download';
+                loader.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
